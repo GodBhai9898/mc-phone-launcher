@@ -12,7 +12,7 @@
         android:allowBackup="false"
         android:label="@string/app_name"
         android:icon="@drawable/ic_launcher"
-        android:theme="@style/Theme.AppCompat.DayNight.NoActionBar">
+        android:theme="@style/Theme.MCPhone">
 
         <activity
             android:name=".MainActivity"

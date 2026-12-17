@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="mc_green">#3C8527</color>
+    <color name="mc_green_dark">#2C6319</color>
+    <color name="mc_green_light">#7DB540</color>
+    <color name="mc_sky">#6FD3FF</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

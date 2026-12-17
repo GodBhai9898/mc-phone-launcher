@@ -14,28 +14,47 @@ object AssetRepo {
         return indexFile
     }
 
-    /** Downloads every object listed in the index. Call from a background thread. */
+    /** Downloads every object listed in the index, 4 at a time. */
     fun ensureObjects(gameDir: File, indexFile: File,
                      onProgress: (done: Int, total: Int, current: String) -> Unit): Int {
         val json = JSONObject(indexFile.readText())
         val objects = json.getJSONObject("objects")
         val base = "https://resources.download.minecraft.net/"
         val objectsDir = File(gameDir, "assets/objects")
-        var done = 0
-        val total = objects.length()
+
+        // Clean stale partial downloads from interrupted runs.
+        objectsDir.walkTopDown().filter { it.name.endsWith(".part") }.forEach { it.delete() }
+
+        data class Job(val hash: String, val target: File)
+        val jobs = mutableListOf<Job>()
         val keys = objects.keys()
         while (keys.hasNext()) {
             val key = keys.next()
-            val obj = objects.getJSONObject(key)
-            val hash = obj.getString("hash")
+            val hash = objects.getJSONObject(key).getString("hash")
             val prefix = hash.substring(0, 2)
             val target = File(objectsDir, "$prefix/$hash")
-            if (!target.exists()) {
-                onProgress(done, total, key)
-                Net.download("$base$prefix/$hash", target, hash)
-            }
-            done++
+            if (!target.exists()) jobs.add(Job(hash, target))
         }
-        return total
+
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(4)
+        try {
+            val done = java.util.concurrent.atomic.AtomicInteger(objects.length() - jobs.size)
+            jobs.forEach { job ->
+                pool.execute {
+                    try {
+                        job.target.parentFile?.mkdirs()
+                        Net.download("$base${job.hash.substring(0, 2)}/${job.hash}", job.target, job.hash)
+                    } catch (_: Exception) { /* surfaced on next launch when file is still missing */ }
+                    val n = done.incrementAndGet()
+                    if (n % 25 == 0 || n == objects.length()) {
+                        onProgress(n, objects.length(), job.hash)
+                    }
+                }
+            }
+        } finally {
+            pool.shutdown()
+            pool.awaitTermination(30, java.util.concurrent.TimeUnit.MINUTES)
+        }
+        return objects.length()
     }
 }

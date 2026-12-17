@@ -11,12 +11,24 @@ import java.io.File
  */
 object Launcher {
 
+    /** Finds a usable java binary: explicit override, Termux PREFIX, or PATH. */
+    fun findJava(override: String?): File? {
+        val candidates = mutableListOf<File>()
+        override?.takeIf { it.isNotBlank() }?.let { candidates.add(File(it)) }
+        System.getenv("PREFIX")?.takeIf { it.isNotBlank() }
+            ?.let { candidates.add(File(it, "bin/java")) }
+        candidates.add(File("/data/data/com.termux/files/usr/bin/java"))
+        for (c in candidates) if (c.exists() && c.canExecute()) return c
+        return if (File("/system/bin/java").exists()) File("/system/bin/java") else null
+    }
+
     data class LaunchRequest(
-        val javaHome: String?,   // directory containing bin/java (Termux: $PREFIX)
+        val javaOverride: String,  // full path to java binary (Settings override), may be blank
         val gameDir: File,
         val username: String,
         val uuid: String,
         val token: String,       // "0" for offline
+        val userType: String,    // "legacy" for offline, "msa" for Microsoft
         val version: VersionSpec,
         val memoryMb: Int,
         val resolution: Pair<Int, Int>? // null = fullscreen
@@ -65,18 +77,17 @@ object Launcher {
         s = s.replace("\${auth_access_token}", req.token)
         s = s.replace("\${auth_session}", req.token)
         s = s.replace("\${user_properties}", "{}")
-        s = s.replace("\${user_type}", "legacy") // offline mode
+        s = s.replace("\${user_type}", req.userType)
         s = s.replace("\${version_type}", "release")
         return s
     }
 
     fun launch(req: LaunchRequest, gameDir: File): LaunchResult {
-        val javaBin = req.javaHome?.let { File(it, "bin/java") }
-            ?: File("java") // assume on PATH (Termux openjdk)
-        if (!javaBin.exists() && javaBin.path == "java") {
-            error("No Java runtime found. Install one (Termux: pkg install openjdk-17) " +
-                  "or set a Java home. See README roadmap for embedding a JRE.")
-        }
+        val javaBin = req.javaOverride.takeIf { it.isNotBlank() }
+            ?.let { File(it) }?.takeIf { it.exists() && it.canExecute() }
+            ?: Launcher.findJava(null)
+            ?: error("No Java runtime found. Install Termux + `pkg install openjdk-17`, " +
+                    "or set a Java path in Settings. See README roadmap for embedding a JRE.")
 
         // Asset index must exist; AssetRepo.ensureIndex downloads it before launch.
         val indexFile = File(gameDir, "assets/indexes/${req.version.assets}.json")
@@ -96,6 +107,9 @@ object Launcher {
             cmd.add(r)
         }
         cmd.add("-cp"); cmd.add(cp)
+        // Recent versions also want the natives dir on java.library.path; harmless if unused.
+        val nativesDir = File(gameDir, "natives")
+        if (nativesDir.exists()) cmd.add("-Djava.library.path=" + nativesDir.absolutePath)
         cmd.add(req.version.mainClass)
         if (req.version.gameArgs.isNotEmpty()) {
             // Modern versions: parsed arguments. Identity comes from --uuid/--token args.

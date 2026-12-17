@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.MCPhone" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/mc_green</item>
+        <item name="colorPrimaryContainer">@color/mc_green_light</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSecondary">@color/mc_sky</item>
+        <item name="android:statusBarColor">@color/mc_green_dark</item>
+    </style>
+
+    <style name="Widget.MCPhone.Card" parent="Widget.Material3.CardView.Filled">
+        <item name="cardCornerRadius">20dp</item>
+        <item name="cardElevation">0dp</item>
+        <item name="android:layout_marginBottom">12dp</item>
+        <item name="contentPadding">16dp</item>
+    </style>
+
+    <style name="Text.MCPhone.SectionTitle" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:textStyle">bold</item>
+    </style>
+</resources>

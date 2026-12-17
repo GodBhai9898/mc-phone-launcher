@@ -12,14 +12,49 @@ import java.security.MessageDigest
 data class DownloadProgress(val file: String, val done: Long, val total: Long)
 
 object Net {
-    fun get(url: String): String {
+    fun get(url: String, bearer: String? = null): String {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15000
             readTimeout = 30000
             requestProperty("User-Agent", "MC-Phone-Launcher/0.1")
+            if (bearer != null) setRequestProperty("Authorization", "Bearer $bearer")
         }
         if (conn.responseCode !in 200..299) error("HTTP ${conn.responseCode} for $url")
         return conn.inputStream.bufferedReader().readText()
+    }
+
+    fun post(url: String, json: String, bearer: String? = null): String {
+        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 15000
+            readTimeout = 30000
+            doOutput = true
+            setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("User-Agent", "MC-Phone-Launcher/0.1")
+            if (bearer != null) setRequestProperty("Authorization", "Bearer $bearer")
+        }
+        conn.outputStream.write(json.toByteArray())
+        val stream = if (conn.responseCode in 200..299) conn.inputStream else conn.errorStream
+        val body = stream?.bufferedReader()?.readText() ?: ""
+        if (conn.responseCode !in 200..299) error("HTTP ${conn.responseCode}: $body")
+        return body
+    }
+
+    fun postForm(url: String, form: String): String {
+        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 15000
+            readTimeout = 30000
+            doOutput = true
+            setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+            setRequestProperty("User-Agent", "MC-Phone-Launcher/0.1")
+        }
+        conn.outputStream.write(form.toByteArray())
+        val stream = if (conn.responseCode in 200..299) conn.inputStream else conn.errorStream
+        val body = stream?.bufferedReader()?.readText() ?: ""
+        if (conn.responseCode !in 200..299) error("HTTP ${conn.responseCode}: $body")
+        return body
     }
 
     fun download(url: String, target: File, sha1: String? = null,
