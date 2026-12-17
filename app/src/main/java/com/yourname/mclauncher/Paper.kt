@@ -9,8 +9,9 @@ object Paper {
     fun latestJarUrl(versionId: String? = null): Pair<String, String> {
         val proj = JSONObject(Net.get("https://api.papermc.io/v2/projects/paper"))
         val versions = proj.getJSONArray("versions")
-        val version = versionId?.takeIf { it in versions.toList().map { v -> v.toString() } }
-            ?: versions.getString(versions.length() - 1)
+        val versionNames = (0 until versions.length()).map { versions.getString(it) }
+        val version = versionId?.takeIf { it in versionNames }
+            ?: versionNames.last()
         val builds = JSONObject(Net.get(
             "https://api.papermc.io/v2/projects/paper/versions/$version"))
             .getJSONArray("builds")

@@ -308,7 +308,7 @@ class MainActivity : AppCompatActivity() {
                 val result = withContext(Dispatchers.IO) {
                     Launcher.launch(
                         Launcher.LaunchRequest(
-                            javaOverride = prefs().getString("javaPath", ""),
+                            javaOverride = prefs().getString("javaPath", "") ?: "",
                             gameDir = gameDir,
                             username = acc.username,
                             uuid = acc.prettyUuid,
@@ -321,7 +321,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 setStatus("Game started. Streaming log…")
                 lifecycleScope.launch(Dispatchers.IO) {
-                    result.logFile.inputBufferedReader().use { r ->
+                    result.logFile.inputStream().bufferedReader().use { r ->
                         while (true) {
                             val line = r.readLine() ?: break
                             runOnUiThread {

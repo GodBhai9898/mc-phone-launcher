@@ -16,7 +16,7 @@ object Net {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15000
             readTimeout = 30000
-            requestProperty("User-Agent", "MC-Phone-Launcher/0.1")
+            setRequestProperty("User-Agent", "MC-Phone-Launcher/0.1")
             if (bearer != null) setRequestProperty("Authorization", "Bearer $bearer")
         }
         if (conn.responseCode !in 200..299) error("HTTP ${conn.responseCode} for $url")
@@ -63,7 +63,7 @@ object Net {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15000
             readTimeout = 60000
-            requestProperty("User-Agent", "MC-Phone-Launcher/0.1")
+            setRequestProperty("User-Agent", "MC-Phone-Launcher/0.1")
         }
         if (conn.responseCode !in 200..299) error("HTTP ${conn.responseCode} for $url")
         val total = conn.contentLengthLong
