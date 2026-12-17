@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MC Phone Launcher</string>
+    <string name="startup">Ready.</string>
+    <string name="username_hint">Offline username (3-16 chars)</string>
+    <string name="install_version">Install selected version</string>
+    <string name="play">Play</string>
+    <string name="download_server_jar">Download server jar (selected version)</string>
+    <string name="start_server">Start LAN server</string>
+    <string name="stop_server">Stop server</string>
+</resources>
