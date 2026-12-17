@@ -19,11 +19,20 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Accept SDK licenses
-        run: sdkmanager --licenses > /dev/null 2>&1 || true
+      - name: Set up Android SDK (command-line tools)
+        run: |
+          set -e
+          SDKROOT="$RUNNER_TEMP/android-sdk"
+          mkdir -p "$SDKROOT/cmdline-tools"
+          curl -sL -o cmdtools.zip \
+            "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+          unzip -q cmdtools.zip -d "$SDKROOT/cmdline-tools"
+          mv "$SDKROOT/cmdline-tools/cmdline-tools" "$SDKROOT/cmdline-tools/latest"
+          yes | "$SDKROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$SDKROOT/cmdline-tools/latest/bin/sdkmanager" \
+            "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          echo "ANDROID_HOME=$SDKROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDKROOT" >> "$GITHUB_ENV"
 
       - name: Cache Gradle packages
         uses: actions/cache@v4
